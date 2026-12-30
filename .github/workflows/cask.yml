@@ -1,0 +1,36 @@
+# Once a day, points the cask at the newest release of TheGuard. It is installed, opened and removed on a Mac before anyone is offered it.
+name: Cask
+on:
+  schedule: [{ cron: "23 15 * * *" }]
+  workflow_dispatch: {}
+  push: { branches: [main] }
+  pull_request: {}
+permissions: { contents: read }
+concurrency: { group: "cask-${{ github.ref }}", cancel-in-progress: false }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    outputs: { changed: "${{ steps.look.outputs.changed }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: look
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: ./update.sh; git diff --quiet || echo "changed=yes" >> "$GITHUB_OUTPUT"
+  check:
+    needs: look
+    if: needs.look.outputs.changed == 'yes' || github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: ./update.sh
+      - run: brew update && ./check.sh
+        env: { HOMEBREW_GITHUB_API_TOKEN: "${{ github.token }}" }      # without it, GitHub limits how much a shared Mac may ask
+      - if: github.event_name != 'pull_request'
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "TheGuard $(sed -n 's/^  version "\(.*\)"/\1/p' Casks/theguard.rb)"; git push
