@@ -1,6 +1,6 @@
 cask "theguard" do
-  version "0.6.2"
-  sha256 "ef81f41eac330b23ce5510315769888ebb6aecf97fa72ba0a4e574ac1dbe7293"
+  version "0.6.3"
+  sha256 "7feb634c193fbb62c612cb4ef916434293a115dae1fd40e1717d447f299e2c77"
 
   url "https://github.com/michaeljabbour/theguard/releases/download/v#{version}/TheGuard-#{version}.dmg"
   name "TheGuard"
